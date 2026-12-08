@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIH26075 — Centralized Learning Portal</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- SCREEN 1: ROLE-BASED FIREBASE LOGIN / REGISTER PAGE -->
+  <section id="loginScreen" class="login-screen">
+    <div class="login-wrapper">
+      <div class="login-brand">
+        <div class="brand-logo large">LP</div>
+        <span class="pill-tag">SIH26075 • Firebase Role-Based Backend</span>
+        <h1>Centralized Learning Portal</h1>
+        <p class="muted">
+          Organizational training, skill assessments, module notes, and peer knowledge sharing.
+        </p>
+      </div>
+
+      <div class="login-card">
+        <div id="backendStatusBanner" class="status-banner"></div>
+
+        <div class="auth-tabs">
+          <button id="tabBtnSignIn" class="auth-tab active" type="button" onclick="switchAuthTab('signin')">Sign In</button>
+          <button id="tabBtnRegister" class="auth-tab" type="button" onclick="switchAuthTab('register')">Create Account</button>
+        </div>
+
+        <!-- SIGN IN FORM -->
+        <form id="loginForm" onsubmit="handleFirebaseLogin(event)">
+          <div class="form-group">
+            <label for="loginEmail">Organizational Email</label>
+            <input type="email" id="loginEmail" placeholder="name@organization.com" required />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" placeholder="Enter password (min 6 chars)" minlength="6" required />
+          </div>
+          <div id="loginErrorBox" class="error-banner hidden"></div>
+          <button type="submit" id="btnSignInSubmit" class="btn btn-primary btn-full">Sign In with Firebase</button>
+        </form>
+
+        <!-- REGISTER FORM -->
+        <form id="registerForm" class="hidden" onsubmit="handleFirebaseRegister(event)">
+          <div class="form-group">
+            <label for="regName">Full Name</label>
+            <input type="text" id="regName" placeholder="e.g., Tanmay Bharadwaj" required />
+          </div>
+          <div class="form-group">
+            <label for="regEmail">Organizational Email</label>
+            <input type="email" id="regEmail" placeholder="name@organization.com" required />
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Password</label>
+            <input type="password" id="regPassword" placeholder="Min 6 characters" minlength="6" required />
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="regDept">Department</label>
+              <select id="regDept">
+                <option value="Engineering">Engineering</option>
+                <option value="Cloud & DevOps">Cloud &amp; DevOps</option>
+                <option value="Human Resources">Human Resources</option>
+                <option value="Cybersecurity">Cybersecurity</option>
+                <option value="Operations">Operations</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="regRole">Account Role</label>
+              <select id="regRole">
+                <option value="Employee">Employee</option>
+                <option value="Trainer">Trainer</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+          </div>
+          <div id="registerErrorBox" class="error-banner hidden"></div>
+          <button type="submit" id="btnRegisterSubmit" class="btn btn-primary btn-full">Register Account</button>
+        </form>
+
+        <!-- Offline Demo Quick Login (shown only when Firebase keys are not yet configured) -->
+        <div id="demoQuickLogin" class="demo-box hidden">
+          <div class="demo-title">Local Preview Mode (before adding Firebase keys)</div>
+          <p class="muted" style="font-size:12px; margin-bottom:10px;">
+            Test role-based permissions immediately or paste your keys in <code>firebase-config.js</code>.
+          </p>
+          <div class="demo-role-btns">
+            <button type="button" class="btn btn-outline btn-sm" onclick="demoQuickSignIn('Employee')">Demo Employee</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="demoQuickSignIn('Trainer')">Demo Trainer</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="demoQuickSignIn('Admin')">Demo Admin</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: PORTAL DASHBOARD WITH SEPARATE SECTION VIEWS -->
+  <div id="dashboardScreen" class="dashboard-shell hidden">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand" onclick="switchSection('overview')">
+          <div class="brand-logo">LP</div>
+          <div>
+            <div class="brand-title">Centralized Learning Portal</div>
+            <div class="brand-sub" id="backendModeLabel">SIH26075 • Firebase Backend</div>
+          </div>
+        </div>
+
+        <nav class="nav-links" id="portalNav">
+          <button class="nav-btn active" data-section="overview" onclick="switchSection('overview')">Overview</button>
+          <button class="nav-btn" data-section="courses" onclick="switchSection('courses')">Courses</button>
+          <button class="nav-btn" data-section="knowledge" onclick="switchSection('knowledge')">Knowledge Hub</button>
+          <button class="nav-btn" data-section="certificates" onclick="switchSection('certificates')">Certificates</button>
+          <button class="nav-btn" data-section="analytics" onclick="switchSection('analytics')">Analytics</button>
+        </nav>
+
+        <div class="header-right">
+          <div class="user-pill">
+            <span class="role-badge" id="currentRoleBadge">Employee</span>
+            <span id="currentUserName">User</span>
+          </div>
+          <button class="btn btn-logout btn-sm" onclick="handleLogout()">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- SECTION 1: OVERVIEW -->
+      <section id="sec-overview" class="portal-section active">
+        <div class="section-header">
+          <div>
+            <h2 id="welcomeHeading">Welcome back</h2>
+            <p class="muted" id="welcomeSub">Employee • Engineering Department</p>
+          </div>
+          <button id="btnShowCreateCourseOverview" class="btn btn-primary hidden" onclick="toggleCreateCourseModal(true)">
+            + Create New Course
+          </button>
+        </div>
+
+        <div class="overview-cards">
+          <div class="ov-card">
+            <div class="ov-label">Enrolled Courses</div>
+            <div class="ov-value" id="ovEnrolled">0</div>
+          </div>
+          <div class="ov-card">
+            <div class="ov-label">Completed Courses</div>
+            <div class="ov-value" id="ovCompleted">0</div>
+          </div>
+          <div class="ov-card">
+            <div class="ov-label">Earned Certificates</div>
+            <div class="ov-value" id="ovBadges">0</div>
+          </div>
+          <div class="ov-card">
+            <div class="ov-label">Knowledge Posts</div>
+            <div class="ov-value" id="ovPosts">0</div>
+          </div>
+        </div>
+
+        <div class="role-perm-banner" id="rolePermissionBanner"></div>
+
+        <div class="quick-grid">
+          <div class="quick-card">
+            <h3>Training Courses &amp; Module Notes</h3>
+            <p class="muted">Enroll in courses, read Trainer/Admin shared notes, write your own private study notes, and pass quizzes.</p>
+            <button class="btn btn-primary btn-sm" onclick="switchSection('courses')">Open Courses &rarr;</button>
+          </div>
+          <div class="quick-card">
+            <h3>Knowledge Sharing Hub</h3>
+            <p class="muted">Read internal best practices, search solutions, and publish team guides.</p>
+            <button class="btn btn-outline btn-sm" onclick="switchSection('knowledge')">Open Knowledge Hub &rarr;</button>
+          </div>
+          <div class="quick-card">
+            <h3>Earned Certificates</h3>
+            <p class="muted">View verified completion certificates generated from passed skill assessments.</p>
+            <button class="btn btn-outline btn-sm" onclick="switchSection('certificates')">View Certificates &rarr;</button>
+          </div>
+          <div class="quick-card">
+            <h3>Organization Analytics</h3>
+            <p class="muted">Review completion rates, category enrollments, top contributors, and Admin role controls.</p>
+            <button class="btn btn-outline btn-sm" onclick="switchSection('analytics')">Open Analytics &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: TRAINING COURSES -->
+      <section id="sec-courses" class="portal-section">
+        <div class="section-header">
+          <div>
+            <h2>Training Courses</h2>
+            <p class="muted">Enroll in courses, open modules with shared/personal notes, and complete assessments.</p>
+          </div>
+          <button id="btnShowCreateCourse" class="btn btn-primary hidden" onclick="toggleCreateCourseModal(true)">
+            + Create New Course
+          </button>
+        </div>
+
+        <div class="filter-bar">
+          <input type="text" id="courseSearch" placeholder="Search courses by title or skill..." oninput="renderCourses()" />
+          <div class="category-pills" id="courseCategoryPills">
+            <button class="pill active" onclick="setCourseCategory('All', this)">All</button>
+            <button class="pill" onclick="setCourseCategory('Technical', this)">Technical</button>
+            <button class="pill" onclick="setCourseCategory('SoftSkills', this)">Soft Skills</button>
+            <button class="pill" onclick="setCourseCategory('Compliance', this)">Compliance</button>
+            <button class="pill" onclick="setCourseCategory('Onboarding', this)">Onboarding</button>
+          </div>
+        </div>
+
+        <div id="coursesGrid" class="cards-grid"></div>
+      </section>
+
+      <!-- SECTION 2B: COURSE PLAYER, MODULE NOTES & SKILL ASSESSMENT -->
+      <section id="sec-player" class="portal-section">
+        <div class="section-header">
+          <button class="btn btn-outline btn-sm" onclick="switchSection('courses')">&larr; Back to Courses</button>
+          <span class="muted" id="playerCourseMeta"></span>
+        </div>
+        <div id="playerContainer" class="player-layout"></div>
+      </section>
+
+      <!-- SECTION 3: KNOWLEDGE SHARING HUB -->
+      <section id="sec-knowledge" class="portal-section">
+        <div class="section-header">
+          <div>
+            <h2>Knowledge Sharing Hub</h2>
+            <p class="muted">Publish guides, troubleshooting notes, and upvote helpful team articles.</p>
+          </div>
+        </div>
+
+        <div class="knowledge-layout">
+          <div class="knowledge-form-card">
+            <h3>Share an Article / Tip</h3>
+            <form id="knowledgeForm" onsubmit="handlePublishPost(event)">
+              <div class="form-group">
+                <label for="postTitle">Article Title</label>
+                <input type="text" id="postTitle" placeholder="e.g., Zero-Downtime Deployment Checklist" />
+              </div>
+              <div class="form-group">
+                <label for="postTags">Tags (comma-separated)</label>
+                <input type="text" id="postTags" placeholder="e.g., DevOps, Cloud, Best Practices" />
+              </div>
+              <div class="form-group">
+                <label for="postContent">Content</label>
+                <textarea id="postContent" rows="5" placeholder="Write clear steps, takeaways, or solution notes..."></textarea>
+              </div>
+              <div id="postValidationError" class="error-banner hidden"></div>
+              <button type="submit" class="btn btn-primary btn-full">Publish Article</button>
+            </form>
+          </div>
+
+          <div class="knowledge-feed-col">
+            <div class="filter-bar">
+              <input type="text" id="knowledgeSearch" placeholder="Search articles by title, tag, or author..." oninput="renderKnowledgePosts()" />
+            </div>
+            <div id="knowledgeFeed" class="knowledge-feed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: EARNED CERTIFICATES -->
+      <section id="sec-certificates" class="portal-section">
+        <div class="section-header">
+          <div>
+            <h2>Earned Skill Certificates</h2>
+            <p class="muted">Verified certificates generated automatically upon passing assessments.</p>
+          </div>
+        </div>
+        <div id="certificatesGrid" class="cert-grid"></div>
+      </section>
+
+      <!-- SECTION 5: ORGANIZATIONAL ANALYTICS & ADMIN ROLE MANAGEMENT -->
+      <section id="sec-analytics" class="portal-section">
+        <div class="section-header">
+          <div>
+            <h2>Organizational Learning &amp; Skill Analytics</h2>
+            <p class="muted">Live completion metrics, category breakdown, and top knowledge contributors.</p>
+          </div>
+          <button id="btnSeedData" class="btn btn-outline btn-sm hidden" onclick="seedDemoData()">Seed / Reset Sample Data</button>
+        </div>
+
+        <div id="analyticsKpis" class="kpi-grid"></div>
+
+        <div class="analytics-panels">
+          <div class="panel-card">
+            <h3>Courses &amp; Enrollments by Category</h3>
+            <div id="categoryBars" class="bars-list"></div>
+          </div>
+          <div class="panel-card">
+            <h3>Top Knowledge Contributors</h3>
+            <div id="contributorsTableWrap"></div>
+          </div>
+        </div>
+
+        <!-- Admin-Only Role Management Panel -->
+        <div id="adminUsersPanel" class="panel-card hidden" style="margin-top: 20px;">
+          <h3>Admin Role Management (Registered Users)</h3>
+          <p class="muted" style="margin-bottom: 12px;">
+            Manage user roles across the organization (`Employee`, `Trainer`, `Admin`).
+          </p>
+          <div id="adminUsersTableWrap"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        SIH26075 — Centralized Learning Portal • Firebase Role-Based Auth &amp; Firestore Backend
+      </div>
+    </footer>
+  </div>
+
+  <!-- Create Course Modal (Trainer/Admin) -->
+  <div id="createCourseModal" class="modal hidden">
+    <div class="modal-card modal-wide-sm">
+      <div class="modal-header">
+        <h3>Create Training Course</h3>
+        <button class="close-btn" onclick="toggleCreateCourseModal(false)">&times;</button>
+      </div>
+      <form onsubmit="handleCreateCourse(event)">
+        <div class="form-group">
+          <label for="newCourseTitle">Course Title</label>
+          <input type="text" id="newCourseTitle" placeholder="e.g., Microservices with Docker" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="newCourseCategory">Category</label>
+            <select id="newCourseCategory">
+              <option value="Technical">Technical</option>
+              <option value="SoftSkills">SoftSkills</option>
+              <option value="Compliance">Compliance</option>
+              <option value="Onboarding">Onboarding</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="newCourseDuration">Duration (Hours)</label>
+            <input type="number" id="newCourseDuration" min="1" max="50" value="4" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="newCourseDesc">Description</label>
+          <textarea id="newCourseDesc" rows="2" placeholder="Brief summary of skills covered..." required></textarea>
+        </div>
+
+        <div class="form-group">
+          <div class="inline-head">
+            <label>Course Modules</label>
+            <button type="button" class="btn btn-outline btn-xs" onclick="addModuleBuilderRow()">+ Add Module</button>
+          </div>
+          <div id="moduleBuilderList" class="builder-list"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="newCourseQuizQ">Skill Assessment Question</label>
+          <input type="text" id="newCourseQuizQ" placeholder="e.g., Which command builds a Docker image?" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="newCourseQuizOpt0">Option A (Correct Answer)</label>
+            <input type="text" id="newCourseQuizOpt0" placeholder="Correct option" required />
+          </div>
+          <div class="form-group">
+            <label for="newCourseQuizOpt1">Option B</label>
+            <input type="text" id="newCourseQuizOpt1" placeholder="Distractor option 1" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="newCourseQuizOpt2">Option C</label>
+          <input type="text" id="newCourseQuizOpt2" placeholder="Distractor option 2" required />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="toggleCreateCourseModal(false)">Cancel</button>
+          <button type="submit" class="btn btn-primary">Publish Course</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Firebase Compat SDK v10 -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

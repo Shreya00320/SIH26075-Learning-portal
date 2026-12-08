@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isTrainerOrAdmin() {
+      return isSignedIn() && (getUserRole() == 'Trainer' || getUserRole() == 'Admin');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && getUserRole() == 'Admin';
+    }
+
+    // Users collection: users can read/create their own profile; Admins can manage roles
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource.data.role == resource.data.role
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Courses: everyone signed in can read; only Trainer or Admin can create/update/delete
+    match /courses/{courseId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isTrainerOrAdmin();
+    }
+
+    // Module Notes:
+    // - Shared notes (visibility == 'public'): readable by all signed-in users, writable ONLY by Trainer or Admin
+    // - Private notes (visibility == 'private'): readable & writable ONLY by the Employee/owner (ownerUid == auth.uid)
+    match /moduleNotes/{noteId} {
+      allow read: if isSignedIn() && (
+        resource.data.visibility == 'public' ||
+        (resource.data.visibility == 'private' && resource.data.ownerUid == request.auth.uid)
+      );
+      allow create: if isSignedIn() && (
+        (request.resource.data.visibility == 'public' && isTrainerOrAdmin() && request.resource.data.ownerUid == request.auth.uid) ||
+        (request.resource.data.visibility == 'private' && request.resource.data.ownerUid == request.auth.uid)
+      );
+      allow update, delete: if isSignedIn() && (
+        (resource.data.visibility == 'public' && (resource.data.ownerUid == request.auth.uid || isAdmin())) ||
+        (resource.data.visibility == 'private' && resource.data.ownerUid == request.auth.uid)
+      );
+    }
+
+    // Enrollments: users manage their own enrollments; Trainer/Admin can read for analytics
+    match /enrollments/{enrollmentId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isTrainerOrAdmin());
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    // Certificates: users read their own; Trainer/Admin can read all
+    match /certificates/{certId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isTrainerOrAdmin());
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Knowledge Hub posts: all signed-in users can read, create, and upvote
+    match /knowledgePosts/{postId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.authorUid == request.auth.uid;
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn() && (resource.data.authorUid == request.auth.uid || isAdmin());
+    }
+  }
+}
