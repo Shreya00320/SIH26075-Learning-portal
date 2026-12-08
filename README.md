@@ -19,7 +19,7 @@ A centralized learning portal for organizational training, skills development, a
 - `firebase-config.js` — Firebase Web App configuration
 - `firestore.rules` — Role-based Firestore Security Rules
 - `start_portal.bat` — Local HTTP launcher (`http://localhost:5500/`)
-- UML Diagrams (`Fig_1_1_Class_Diagram.png`, `SIH26075_ClassDiagram.mdj`, `class diagram.png`, `state diagram.png`, `usecase diagram.png`, `sequence diagram.png`, `activity  diagram.png`)
+- UML Diagrams (`class diagram.png`, `state diagram.png`, `usecase diagram.png`, `sequence diagram.png`, `activity  diagram.png`)
 
 ## Running Locally
 1. Ensure **Email/Password** is enabled in Firebase Authentication and `firestore.rules` is published in Firestore.
